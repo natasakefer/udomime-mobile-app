@@ -24,6 +24,12 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera se koristi za dodavanje fotografije ljubimca u oglas.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Galerija se koristi za izbor fotografije ljubimca za oglas.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Aplikacija čuva izabranu fotografiju kada to zatražite.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
