@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:udomime/providers/messages_provider.dart';
+import 'package:udomime/screens/chat_conversation_screen.dart';
 
 import '../consts/app_colors.dart';
 import '../providers/pet_ads_provider.dart';
@@ -218,9 +220,7 @@ class PetDetailsScreen extends StatelessWidget {
                               active: pet.isVaccinated,
                             ),
                             _Badge(
-                              label: pet.isChipped
-                                  ? 'Čipovan'
-                                  : 'Nije čipovan',
+                              label: pet.isChipped ? 'Čipovan' : 'Nije čipovan',
                               active: pet.isChipped,
                             ),
                           ],
@@ -300,13 +300,19 @@ class PetDetailsScreen extends StatelessWidget {
                       color: Colors.transparent,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
-                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Nije dostupno.',
+                        onTap: () {
+                          final threadId = context
+                              .read<MessagesProvider>()
+                              .openOrCreateThreadForPet(pet);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ChatConversationScreen(threadId: threadId),
                             ),
-                          ),
-                        ),
+                          );
+                        },
+
                         child: const Padding(
                           padding: EdgeInsets.symmetric(vertical: 16),
                           child: Row(
@@ -346,19 +352,19 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.ink, width: 1.8),
-        ),
-        child: SubtitleTextWidget(
-          label,
-          fontSize: 12,
-          color: AppColors.ink,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+    decoration: BoxDecoration(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.ink, width: 1.8),
+    ),
+    child: SubtitleTextWidget(
+      label,
+      fontSize: 12,
+      color: AppColors.ink,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 }
 
 class _Badge extends StatelessWidget {
@@ -368,17 +374,17 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? AppColors.surfaceMint : AppColors.surfacePeachSoft,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.ink, width: 1.8),
-        ),
-        child: SubtitleTextWidget(
-          label,
-          fontSize: 12,
-          color: active ? AppColors.forestGreen : AppColors.inkMuted,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(
+      color: active ? AppColors.surfaceMint : AppColors.surfacePeachSoft,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppColors.ink, width: 1.8),
+    ),
+    child: SubtitleTextWidget(
+      label,
+      fontSize: 12,
+      color: active ? AppColors.forestGreen : AppColors.inkMuted,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 }

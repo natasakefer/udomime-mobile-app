@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:udomime/screens/messages_screen.dart';
 
 import '../consts/app_colors.dart';
 import 'add_pet_ad_screen.dart';
@@ -30,11 +31,7 @@ class _RootScreenState extends State<RootScreen> {
       AddPetAdScreen(
         onAdSubmitted: () => _select(0),
       ),
-      const _PlaceholderPage(
-        title: 'Poruke',
-        icon: Icons.chat_bubble_outline,
-        message: 'Poruke',
-      ),
+      const MessagesScreen(),
       const _PlaceholderPage(
         title: 'Profil',
         icon: Icons.person_outline,

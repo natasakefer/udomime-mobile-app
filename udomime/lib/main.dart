@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:udomime/providers/messages_provider.dart';
+import 'package:udomime/screens/messages_screen.dart';
 
 import 'consts/app_colors.dart';
 import 'providers/favorites_provider.dart';
@@ -24,6 +26,7 @@ class UdomiMeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiProvider(
     providers: [
+      ChangeNotifierProvider(create: (_) => MessagesProvider()),
       ChangeNotifierProvider(create: (_) => PetAdsProvider()),
       ChangeNotifierProvider(create: (_) => FavoritesProvider()),
     ],
@@ -75,6 +78,7 @@ class UdomiMeApp extends StatelessWidget {
         RegisterScreen.routeName: (_) => const RegisterScreen(),
         ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
         PetDetailsScreen.routeName: (_) => const PetDetailsScreen(),
+        MessagesScreen.routeName: (_) => const MessagesScreen(),
       },
     ),
   );
