@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../consts/app_colors.dart';
+import 'add_pet_ad_screen.dart';
 import 'home_screen.dart';
 
 class RootScreen extends StatefulWidget {
@@ -12,94 +13,95 @@ class RootScreen extends StatefulWidget {
 
 class _RootScreenState extends State<RootScreen> {
   int _selectedIndex = 0;
-  final _pages = const [
-    HomeScreen(),
-    _PlaceholderPage(
-      title: 'Mapa',
-      icon: Icons.map_outlined,
-      message: 'Mapa oglasa.',
-    ),
-    _PlaceholderPage(
-      title: 'Novi oglas',
-      icon: Icons.add_circle_outline,
-      message: 'Dodavanje oglasa.',
-    ),
-    _PlaceholderPage(
-      title: 'Poruke',
-      icon: Icons.chat_bubble_outline,
-      message: 'Poruke',
-    ),
-    _PlaceholderPage(
-      title: 'Profil',
-      icon: Icons.person_outline,
-      message: 'Prijavite se da biste pristupili svom profilu.',
-    ),
-  ];
 
   void _select(int index) {
     setState(() => _selectedIndex = index);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: _pages),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border(
-                top: BorderSide(color: AppColors.ink, width: 2.5),
-              ),
+  Widget build(BuildContext context) {
+    final pages = [
+      const HomeScreen(),
+      const _PlaceholderPage(
+        title: 'Mapa',
+        icon: Icons.map_outlined,
+        message: 'Mapa oglasa.',
+      ),
+      AddPetAdScreen(
+        onAdSubmitted: () => _select(0),
+      ),
+      const _PlaceholderPage(
+        title: 'Poruke',
+        icon: Icons.chat_bubble_outline,
+        message: 'Poruke',
+      ),
+      const _PlaceholderPage(
+        title: 'Profil',
+        icon: Icons.person_outline,
+        message: 'Prijavite se da biste pristupili svom profilu.',
+      ),
+    ];
+
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: pages),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.cardWhite,
+            border: Border(
+              top: BorderSide(color: AppColors.ink, width: 2.5),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: SizedBox(
-              height: 60,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.home_outlined,
-                      label: 'Početna',
-                      selected: _selectedIndex == 0,
-                      onTap: () => _select(0),
-                    ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          child: SizedBox(
+            height: 60,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.home_outlined,
+                    label: 'Početna',
+                    selected: _selectedIndex == 0,
+                    onTap: () => _select(0),
                   ),
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.map_outlined,
-                      label: 'Mapa',
-                      selected: _selectedIndex == 1,
-                      onTap: () => _select(1),
-                    ),
+                ),
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.map_outlined,
+                    label: 'Mapa',
+                    selected: _selectedIndex == 1,
+                    onTap: () => _select(1),
                   ),
-                  _CenterAddButton(
-                    selected: _selectedIndex == 2,
-                    onTap: () => _select(2),
+                ),
+                _CenterAddButton(
+                  selected: _selectedIndex == 2,
+                  onTap: () => _select(2),
+                ),
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.chat_bubble_outline,
+                    label: 'Poruke',
+                    selected: _selectedIndex == 3,
+                    onTap: () => _select(3),
                   ),
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.chat_bubble_outline,
-                      label: 'Poruke',
-                      selected: _selectedIndex == 3,
-                      onTap: () => _select(3),
-                    ),
+                ),
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.person_outline,
+                    label: 'Profil',
+                    selected: _selectedIndex == 4,
+                    onTap: () => _select(4),
                   ),
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.person_outline,
-                      label: 'Profil',
-                      selected: _selectedIndex == 4,
-                      onTap: () => _select(4),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _CenterAddButton extends StatelessWidget {

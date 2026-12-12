@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/pet_ad_model.dart';
 
 class PetAdsProvider extends ChangeNotifier {
-  final List<PetAdModel> _ads = const [
+  final List<PetAdModel> _ads =  [
     PetAdModel(
       id: 'pet-1',
       name: 'Maza',
@@ -159,4 +159,8 @@ class PetAdsProvider extends ChangeNotifier {
     _urgentOnly = false;
     notifyListeners();
   }
+  void addAd(PetAdModel ad) {
+  _ads.insert(0, ad);
+  notifyListeners();
+}
 }
