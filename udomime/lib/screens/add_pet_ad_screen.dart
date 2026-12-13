@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../consts/app_colors.dart';
@@ -36,6 +38,8 @@ class _AddPetAdScreenState extends State<AddPetAdScreen> {
   final _imageUrlController = TextEditingController();
   final _descriptionController = TextEditingController();
 
+  final MapController _locationMapController = MapController();
+  LatLng _selectedLatLng = const LatLng(45.2517, 19.8369);
   String _species = AppConstants.species.first;
   String _gender = AppConstants.genders.first;
   String _age = AppConstants.ages.first;
@@ -48,8 +52,9 @@ class _AddPetAdScreenState extends State<AddPetAdScreen> {
   void dispose() {
     _nameController.dispose();
     _locationController.dispose();
-    _imageUrlController.dispose();
     _descriptionController.dispose();
+    _imageUrlController.dispose();
+    _locationMapController.dispose();
     super.dispose();
   }
 
@@ -86,8 +91,8 @@ class _AddPetAdScreenState extends State<AddPetAdScreen> {
       advertiserName: widget.advertiserName,
       imageUrl: customUrl.isNotEmpty ? customUrl : fallbackUrl,
       description: _descriptionController.text.trim(),
-      latitude: 45.2396,
-      longitude: 19.8297,
+      latitude: _selectedLatLng.latitude,
+      longitude: _selectedLatLng.longitude,
     );
 
     context.read<PetAdsProvider>().addAd(newAd);
@@ -122,7 +127,10 @@ class _AddPetAdScreenState extends State<AddPetAdScreen> {
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceMint,
                   borderRadius: BorderRadius.circular(20),
@@ -335,6 +343,93 @@ class _AddPetAdScreenState extends State<AddPetAdScreen> {
                         alignLabelWithHint: true,
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const SubtitleTextWidget(
+                          'Izaberi tačku na mapi (dodirni mapu)',
+                          fontSize: 12,
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        SubtitleTextWidget(
+                          '${_selectedLatLng.latitude.toStringAsFixed(4)}, ${_selectedLatLng.longitude.toStringAsFixed(4)}',
+                          fontSize: 11,
+                          color: AppColors.forestGreen,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 190,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceGreenSoft,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppColors.ink, width: 2.2),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.ink,
+                            offset: Offset(3, 3),
+                            blurRadius: 0,
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: FlutterMap(
+                        mapController: _locationMapController,
+                        options: MapOptions(
+                          initialCenter: _selectedLatLng,
+                          initialZoom: 12.5,
+                          onTap: (_, point) {
+                            setState(() => _selectedLatLng = point);
+                            _locationMapController.move(
+                              point,
+                              _locationMapController.camera.zoom,
+                            );
+                          },
+                        ),
+                        children: [
+                          TileLayer(
+                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName: 'com.udomime.app',
+                          ),
+                          MarkerLayer(
+                            markers: [
+                              Marker(
+                                point: _selectedLatLng,
+                                width: 44,
+                                height: 44,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.orangeAccent,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AppColors.ink,
+                                      width: 2.2,
+                                    ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: AppColors.ink,
+                                        offset: Offset(2, 2),
+                                        blurRadius: 0,
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.pets,
+                                    size: 20,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -456,7 +551,10 @@ class _FormSelectBox extends StatelessWidget {
           isExpanded: true,
           value: value,
           dropdownColor: AppColors.cardWhite,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.ink),
+          icon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: AppColors.ink,
+          ),
           items: items
               .map(
                 (item) => DropdownMenuItem(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:udomime/screens/map_screen.dart';
 import 'package:udomime/screens/messages_screen.dart';
 
 import '../consts/app_colors.dart';
@@ -23,11 +24,7 @@ class _RootScreenState extends State<RootScreen> {
   Widget build(BuildContext context) {
     final pages = [
       const HomeScreen(),
-      const _PlaceholderPage(
-        title: 'Mapa',
-        icon: Icons.map_outlined,
-        message: 'Mapa oglasa.',
-      ),
+      const MapScreen(),
       AddPetAdScreen(
         onAdSubmitted: () => _select(0),
       ),
