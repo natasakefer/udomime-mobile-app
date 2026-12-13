@@ -165,42 +165,4 @@ class _NavItem extends StatelessWidget {
       );
 }
 
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage({
-    required this.title,
-    required this.icon,
-    required this.message,
-  });
-  final String title;
-  final IconData icon;
-  final String message;
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 64, color: AppColors.primaryGreen),
-                const SizedBox(height: 18),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.inkMuted, fontSize: 16),
-                ),
-                if (title == 'Profil') ...[
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => Navigator.pushNamed(context, '/login'),
-                    child: const Text('Prijavi se'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-}
