@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:udomime/providers/auth_provider.dart';
 import 'package:udomime/providers/messages_provider.dart';
 import 'package:udomime/screens/chat_conversation_screen.dart';
 
 import '../consts/app_colors.dart';
+import '../providers/ad_reports_provider.dart';
+import '../providers/advertiser_reviews_provider.dart';
 import '../providers/pet_ads_provider.dart';
 import '../widgets/favorite_button_widget.dart';
 import '../widgets/subtitle_text.dart';
@@ -13,10 +16,79 @@ class PetDetailsScreen extends StatelessWidget {
   const PetDetailsScreen({super.key});
   static const routeName = '/pet-details';
 
+  Future<void> _showReportAdDialog(
+    BuildContext context, {
+    required String adId,
+    required String adName,
+    required String advertiserName,
+    required String reporterName,
+  }) async {
+    final result = await showDialog<Map<String, dynamic>?>(
+      context: context,
+      builder: (ctx) => _ReportAdDialog(adName: adName),
+    );
+
+    if (result == null || !context.mounted) return;
+
+    final reason = result['reason']?.trim() ?? '';
+    final comment = result['comment']?.trim() ?? '';
+    if (reason.isEmpty) return;
+
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      context.read<AdReportsProvider>().addReport(
+            adId: adId,
+            adName: adName,
+            advertiserName: advertiserName,
+            reporterName: reporterName,
+            reason: reason,
+            comment: comment,
+          );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Prijava je poslata administratoru.')),
+      );
+    });
+  }
+
+  Future<void> _showAddReviewDialog(
+    BuildContext context, {
+    required String advertiserName,
+    required String reviewerName,
+  }) async {
+    final result = await showDialog<Map<String, dynamic>?>(
+      context: context,
+      builder: (ctx) => _AddReviewDialog(advertiserName: advertiserName),
+    );
+
+    if (result == null || !context.mounted) return;
+
+    final rating = (result['rating'] as int?) ?? 5;
+    final comment = (result['comment'] as String?)?.trim() ?? '';
+
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      context.read<AdvertiserReviewsProvider>().addReview(
+            advertiserName: advertiserName,
+            reviewerName: reviewerName,
+            rating: rating,
+            comment: comment,
+          );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Recenzija je sačuvana.')),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = ModalRoute.of(context)?.settings.arguments as String?;
-    final pet = id == null ? null : context.read<PetAdsProvider>().findById(id);
+    final pet = id == null ? null : context.watch<PetAdsProvider>().findById(id);
+    final auth = context.watch<AuthProvider>();
+    final reviewsProvider = context.watch<AdvertiserReviewsProvider>();
 
     if (pet == null) {
       return Scaffold(
@@ -24,6 +96,9 @@ class PetDetailsScreen extends StatelessWidget {
         body: const Center(child: Text('Oglas nije pronađen.')),
       );
     }
+
+    final advertiserReviews = reviewsProvider.reviewsFor(pet.advertiserName);
+    final avgRating = reviewsProvider.averageRatingFor(pet.advertiserName);
 
     return Scaffold(
       body: CustomScrollView(
@@ -112,34 +187,68 @@ class PetDetailsScreen extends StatelessWidget {
                             Expanded(
                               child: TitelesTextWidget(pet.name, fontSize: 32),
                             ),
-                            if (pet.isUrgent)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.orangeAccent,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: AppColors.ink,
-                                    width: 2,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: AppColors.ink,
-                                      offset: Offset(2, 2),
-                                      blurRadius: 0,
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                if (pet.status == 'Udomljen')
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
                                     ),
-                                  ],
-                                ),
-                                child: const SubtitleTextWidget(
-                                  'Hitno',
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryGreen,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: AppColors.ink,
+                                        width: 2,
+                                      ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: AppColors.ink,
+                                          offset: Offset(2, 2),
+                                          blurRadius: 0,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const SubtitleTextWidget(
+                                      'Udomljen',
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                if (pet.isUrgent)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.orangeAccent,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: AppColors.ink,
+                                        width: 2,
+                                      ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: AppColors.ink,
+                                          offset: Offset(2, 2),
+                                          blurRadius: 0,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const SubtitleTextWidget(
+                                      'Hitno',
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -244,40 +353,105 @@ class PetDetailsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceMint,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.ink, width: 2),
-                          ),
-                          child: const Icon(
-                            Icons.person_outline,
-                            color: AppColors.forestGreen,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SubtitleTextWidget(
-                                'Oglašivač',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                        Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceMint,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.ink,
+                                  width: 2,
+                                ),
                               ),
-                              SubtitleTextWidget(
-                                pet.advertiserName,
-                                fontSize: 16,
-                                color: AppColors.ink,
-                                fontWeight: FontWeight.w700,
+                              child: const Icon(
+                                Icons.person_outline,
+                                color: AppColors.forestGreen,
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SubtitleTextWidget(
+                                    'Oglašivač',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  SubtitleTextWidget(
+                                    pet.advertiserName,
+                                    fontSize: 16,
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  SubtitleTextWidget(
+                                    advertiserReviews.isEmpty
+                                        ? 'Još nema ocena'
+                                        : 'Ocena: ${avgRating.toStringAsFixed(1)} / 5 (${advertiserReviews.length})',
+                                    fontSize: 12,
+                                    color: AppColors.forestGreen,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (auth.isLoggedIn)
+                              TextButton(
+                                onPressed: () => _showAddReviewDialog(
+                                  context,
+                                  advertiserName: pet.advertiserName,
+                                  reviewerName: auth.name,
+                                ),
+                                child: const Text('Oceni'),
+                              ),
+                          ],
                         ),
+                        if (advertiserReviews.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          ...advertiserReviews.take(3).map(
+                                (rev) => Container(
+                                  width: double.infinity,
+                                  margin: const EdgeInsets.only(top: 8),
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.cardWhite,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: AppColors.ink,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SubtitleTextWidget(
+                                        '${rev.reviewerName} · ${rev.rating}/5 ★',
+                                        fontSize: 12,
+                                        color: AppColors.ink,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                      if (rev.comment.isNotEmpty) ...[
+                                        const SizedBox(height: 3),
+                                        SubtitleTextWidget(
+                                          rev.comment,
+                                          fontSize: 12.5,
+                                          color: AppColors.inkMuted,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                        ],
                       ],
                     ),
                   ),
@@ -312,7 +486,6 @@ class PetDetailsScreen extends StatelessWidget {
                             ),
                           );
                         },
-
                         child: const Padding(
                           padding: EdgeInsets.symmetric(vertical: 16),
                           child: Row(
@@ -335,12 +508,237 @@ class PetDetailsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (auth.isLoggedIn) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showReportAdDialog(
+                          context,
+                          adId: pet.id,
+                          adName: pet.name,
+                          advertiserName: pet.advertiserName,
+                          reporterName: auth.name,
+                        ),
+                        icon: const Icon(
+                          Icons.flag_outlined,
+                          color: AppColors.ink,
+                        ),
+                        label: const SubtitleTextWidget(
+                          'Prijavi oglas',
+                          fontSize: 14,
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColors.cardWhite,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          side: const BorderSide(
+                            color: AppColors.ink,
+                            width: 2,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AddReviewDialog extends StatefulWidget {
+  const _AddReviewDialog({required this.advertiserName});
+  final String advertiserName;
+
+  @override
+  State<_AddReviewDialog> createState() => _AddReviewDialogState();
+}
+
+class _AddReviewDialogState extends State<_AddReviewDialog> {
+  int _rating = 5;
+  late final TextEditingController _commentCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _commentCtrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _commentCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Oceni oglašivača'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Oglašivač: ${widget.advertiserName}'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              isExpanded: true,
+              value: _rating,
+              decoration: const InputDecoration(labelText: 'Ocena (1–5)'),
+              items: [5, 4, 3, 2, 1]
+                  .map(
+                    (r) => DropdownMenuItem<int>(
+                      value: r,
+                      child: Text('$r / 5 ★'),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _rating = val);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _commentCtrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Kratak komentar (opciono)',
+                hintText: 'npr. Brz i korektan dogovor',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            FocusScope.of(context).unfocus();
+            Navigator.pop(context);
+          },
+          child: const Text('Otkaži'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final commentText = _commentCtrl.text.trim();
+            FocusScope.of(context).unfocus();
+            Navigator.pop(context, {
+              'rating': _rating,
+              'comment': commentText,
+            });
+          },
+          child: const Text('Sačuvaj'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReportAdDialog extends StatefulWidget {
+  const _ReportAdDialog({required this.adName});
+  final String adName;
+
+  @override
+  State<_ReportAdDialog> createState() => _ReportAdDialogState();
+}
+
+class _ReportAdDialogState extends State<_ReportAdDialog> {
+  static const List<String> _reasons = [
+    'Netačne informacije o ljubimcu',
+    'Neprimeren ili uvredljiv sadržaj',
+    'Sumnja na prevaru / zloupotrebu',
+    'Duplikat oglasa',
+  ];
+
+  String _selectedReason = _reasons.first;
+  late final TextEditingController _commentCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _commentCtrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _commentCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Prijavi oglas'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Oglas: ${widget.adName}'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              value: _selectedReason,
+              decoration: const InputDecoration(labelText: 'Razlog prijave'),
+              items: _reasons
+                  .map(
+                    (r) => DropdownMenuItem<String>(
+                      value: r,
+                      child: Text(
+                        r,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _selectedReason = val);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _commentCtrl,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Dodatni komentar (opciono)',
+                hintText: 'Opišite ukratko problem...',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            FocusScope.of(context).unfocus();
+            Navigator.pop(context);
+          },
+          child: const Text('Otkaži'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final commentText = _commentCtrl.text.trim();
+            FocusScope.of(context).unfocus();
+            Navigator.pop(context, {
+              'reason': _selectedReason,
+              'comment': commentText,
+            });
+          },
+          child: const Text('Pošalji prijavu'),
+        ),
+      ],
     );
   }
 }
@@ -352,19 +750,19 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-    decoration: BoxDecoration(
-      color: bgColor,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: AppColors.ink, width: 1.8),
-    ),
-    child: SubtitleTextWidget(
-      label,
-      fontSize: 12,
-      color: AppColors.ink,
-      fontWeight: FontWeight.w700,
-    ),
-  );
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.ink, width: 1.8),
+        ),
+        child: SubtitleTextWidget(
+          label,
+          fontSize: 12,
+          color: AppColors.ink,
+          fontWeight: FontWeight.w700,
+        ),
+      );
 }
 
 class _Badge extends StatelessWidget {
@@ -374,17 +772,17 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-    decoration: BoxDecoration(
-      color: active ? AppColors.surfaceMint : AppColors.surfacePeachSoft,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AppColors.ink, width: 1.8),
-    ),
-    child: SubtitleTextWidget(
-      label,
-      fontSize: 12,
-      color: active ? AppColors.forestGreen : AppColors.inkMuted,
-      fontWeight: FontWeight.w700,
-    ),
-  );
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? AppColors.surfaceMint : AppColors.surfacePeachSoft,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.ink, width: 1.8),
+        ),
+        child: SubtitleTextWidget(
+          label,
+          fontSize: 12,
+          color: active ? AppColors.forestGreen : AppColors.inkMuted,
+          fontWeight: FontWeight.w700,
+        ),
+      );
 }

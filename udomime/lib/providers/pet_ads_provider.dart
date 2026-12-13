@@ -99,10 +99,12 @@ class PetAdsProvider extends ChangeNotifier {
   String? get age => _age;
   String? get location => _location;
   bool get urgentOnly => _urgentOnly;
-  List<PetAdModel> get filteredAds {
+    List<PetAdModel> get filteredAds {
     final q = _search.trim().toLowerCase();
     return _ads
         .where((pet) {
+          if (pet.status == 'Na čekanju') return false;
+
           final searchable =
               '${pet.name} ${pet.species} ${pet.location} ${pet.advertiserName}'
                   .toLowerCase();
@@ -163,4 +165,98 @@ class PetAdsProvider extends ChangeNotifier {
   _ads.insert(0, ad);
   notifyListeners();
 }
+
+void deleteAd(String id) {
+    _ads.removeWhere((pet) => pet.id == id);
+    notifyListeners();
+  }
+
+  void updateAdStatus(String id, String newStatus) {
+    final index = _ads.indexWhere((pet) => pet.id == id);
+    if (index == -1) return;
+
+    final old = _ads[index];
+    _ads[index] = PetAdModel(
+      id: old.id,
+      name: old.name,
+      species: old.species,
+      gender: old.gender,
+      age: old.age,
+      location: old.location,
+      isUrgent: old.isUrgent,
+      isVaccinated: old.isVaccinated,
+      isChipped: old.isChipped,
+      status: newStatus,
+      advertiserName: old.advertiserName,
+      imageUrl: old.imageUrl,
+      description: old.description,
+      latitude: old.latitude,
+      longitude: old.longitude,
+    );
+    notifyListeners();
+  }
+
+  void toggleAdUrgent(String id) {
+    final index = _ads.indexWhere((pet) => pet.id == id);
+    if (index == -1) return;
+
+    final old = _ads[index];
+    _ads[index] = PetAdModel(
+      id: old.id,
+      name: old.name,
+      species: old.species,
+      gender: old.gender,
+      age: old.age,
+      location: old.location,
+      isUrgent: !old.isUrgent,
+      isVaccinated: old.isVaccinated,
+      isChipped: old.isChipped,
+      status: old.status,
+      advertiserName: old.advertiserName,
+      imageUrl: old.imageUrl,
+      description: old.description,
+      latitude: old.latitude,
+      longitude: old.longitude,
+    );
+    notifyListeners();
+  }
+
+  void approveAd(String id) {
+    updateAdStatus(id, 'Dostupan');
+  }
+
+  void rejectAd(String id) {
+    deleteAd(id);
+  }
+
+    void updateAd({
+    required String id,
+    required String name,
+    required String location,
+    required String description,
+  }) {
+    final index = _ads.indexWhere((pet) => pet.id == id);
+    if (index == -1) return;
+
+    final old = _ads[index];
+    _ads[index] = PetAdModel(
+      id: old.id,
+      name: name,
+      species: old.species,
+      gender: old.gender,
+      age: old.age,
+      location: location,
+      isUrgent: old.isUrgent,
+      isVaccinated: old.isVaccinated,
+      isChipped: old.isChipped,
+      status: old.status,
+      advertiserName: old.advertiserName,
+      imageUrl: old.imageUrl,
+      description: description,
+      latitude: old.latitude,
+      longitude: old.longitude,
+    );
+    notifyListeners();
+  }
+
 }

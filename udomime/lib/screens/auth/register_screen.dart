@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:udomime/providers/auth_provider.dart';
 
 import '../../services/my_validators.dart';
 import 'auth_widgets.dart';
@@ -80,14 +82,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 20),
           FilledButton(
             onPressed: () {
-              if (_formKey.currentState!.validate()) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Nije dostupno.',
-                    ),
-                  ),
-                );
+              if (!_formKey.currentState!.validate()) return;
+
+              context.read<AuthProvider>().register(
+                name: _name.text,
+                email: _email.text,
+                password: _password.text,
+              );
+
+              if (!context.mounted) return;
+
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
               }
             },
             child: const Padding(

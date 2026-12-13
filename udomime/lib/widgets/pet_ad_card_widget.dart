@@ -92,6 +92,38 @@ class PetAdCardWidget extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (pet.status == 'Udomljen')
+                    Positioned(
+                      left: 12,
+                      top: pet.isUrgent ? 48 : 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryGreen,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.ink,
+                            width: 2,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.ink,
+                              offset: Offset(2, 2),
+                              blurRadius: 0,
+                            ),
+                          ],
+                        ),
+                        child: const SubtitleTextWidget(
+                          'Udomljen',
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   Positioned(
                     right: 10,
                     top: 10,

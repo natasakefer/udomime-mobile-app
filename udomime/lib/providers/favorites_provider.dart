@@ -30,4 +30,9 @@ class FavoritesProvider extends ChangeNotifier {
     _favorites.clear();
     notifyListeners();
   }
+
+  void clearFavorites() {
+  _favorites.clear();
+  notifyListeners();
+}
 }

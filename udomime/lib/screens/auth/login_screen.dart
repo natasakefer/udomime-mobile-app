@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:udomime/providers/auth_provider.dart';
 
 import '../../services/my_validators.dart';
 import 'auth_widgets.dart';
@@ -69,13 +71,22 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
           FilledButton(
             onPressed: () {
-              if (_formKey.currentState!.validate()) {
+              if (!_formKey.currentState!.validate()) return;
+
+              final success = context.read<AuthProvider>().login(
+                email: _email.text,
+                password: _password.text,
+              );
+
+              if (!context.mounted) return;
+
+              if (success) {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                }
+              } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Nije dostupno.',
-                    ),
-                  ),
+                  const SnackBar(content: Text('Pogrešan imejl ili lozinka.')),
                 );
               }
             },
