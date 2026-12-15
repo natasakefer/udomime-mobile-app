@@ -48,8 +48,8 @@ class AuthProvider extends ChangeNotifier {
     _mockAdminAccount,
     const MockUserAccount(
       name: 'Ana Petrović',
-      email: 'ana.petrovic@udomime.rs',
-      password: 'UserPassword123!',
+      email: 'ana.petrovic@gmail.com',
+      password: 'Ana12345!',
       isAdmin: false,
       location: 'Novi Sad',
     ),

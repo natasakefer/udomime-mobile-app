@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../consts/app_colors.dart';
-import '../../models/pet_ad_model.dart';
-import '../../providers/auth_provider.dart';
-import '../../providers/favorites_provider.dart';
-import '../../providers/pet_ads_provider.dart';
-import '../../widgets/profile_card.dart';
-import '../../widgets/profile_pet_tile.dart';
-import '../../widgets/profile_small_button.dart';
-import '../../widgets/profile_stat_box.dart';
-import '../../widgets/subtitle_text.dart';
-import '../../widgets/titles_text.dart';
+import 'package:udomime/consts/app_colors.dart';
+import 'package:udomime/models/pet_ad_model.dart';
+import 'package:udomime/providers/auth_provider.dart';
+import 'package:udomime/providers/favorites_provider.dart';
+import 'package:udomime/providers/pet_ads_provider.dart';
+import 'package:udomime/widgets/user_profile/edit_my_ad_dialog.dart';
+import 'package:udomime/widgets/user_profile/edit_profile_dialog.dart';
+import 'package:udomime/widgets/user_profile/profile_info_banner.dart';
+import 'package:udomime/widgets/profile_card.dart';
+import 'package:udomime/widgets/profile_pet_tile.dart';
+import 'package:udomime/widgets/profile_small_button.dart';
+import 'package:udomime/widgets/profile_stat_box.dart';
+import 'package:udomime/widgets/subtitle_text.dart';
+import 'package:udomime/widgets/titles_text.dart';
 import '../add_pet_ad_screen.dart';
 
 class UserProfileView extends StatelessWidget {
@@ -140,7 +143,7 @@ class UserProfileView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         if (myAds.isEmpty)
-          const _InfoBanner('Još uvek nemate objavljenih oglasa.')
+          const ProfileInfoBanner('Još uvek nemate objavljenih oglasa.')
         else
           ...myAds.map(
             (pet) => ProfileCard(
@@ -190,7 +193,7 @@ class UserProfileView extends StatelessWidget {
         const TitelesTextWidget('Sačuvani ljubimci', fontSize: 20),
         const SizedBox(height: 8),
         if (favoriteAds.isEmpty)
-          const _InfoBanner('Nemate sačuvanih ljubimaca.')
+          const ProfileInfoBanner('Nemate sačuvanih ljubimaca.')
         else
           ...favoriteAds.map(
             (pet) => ProfilePetTile(
@@ -212,9 +215,9 @@ class UserProfileView extends StatelessWidget {
     BuildContext context,
     AuthProvider auth,
   ) async {
-    final result =await showDialog<Map<String, String>?>(
+    final result = await showDialog<Map<String, String>?>(
       context: context,
-      builder: (ctx) => _EditProfileDialog(
+      builder: (ctx) => EditProfileDialog(
         initialName: auth.name,
         initialLocation: auth.location,
         initialPhone: auth.phone,
@@ -246,71 +249,32 @@ class UserProfileView extends StatelessWidget {
     PetAdsProvider provider,
     PetAdModel pet,
   ) async {
-    final nameCtrl = TextEditingController(text: pet.name);
-    final locationCtrl = TextEditingController(text: pet.location);
-    final descCtrl = TextEditingController(text: pet.description);
-
-    final saved = await showDialog<bool>(
+    final result = await showDialog<Map<String, String>?>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Izmeni oglas'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Ime ljubimca'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: locationCtrl,
-                decoration: const InputDecoration(labelText: 'Lokacija'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: descCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Opis'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Otkaži'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sačuvaj'),
-          ),
-        ],
-      ),
+      builder: (ctx) => EditMyAdDialog(pet: pet),
     );
 
-    if (saved == true) {
-      final newName = nameCtrl.text.trim();
-      final newLocation = locationCtrl.text.trim();
-      final newDesc = descCtrl.text.trim();
-      if (newName.isNotEmpty && newLocation.isNotEmpty) {
-        provider.updateAd(
-          id: pet.id,
-          name: newName,
-          location: newLocation,
-          description: newDesc,
-        );
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Oglas je ažuriran.')),
-          );
-        }
-      }
-    }
+    if (result == null || !context.mounted) return;
 
-    nameCtrl.dispose();
-    locationCtrl.dispose();
-    descCtrl.dispose();
+    final newName = result['name']?.trim() ?? '';
+    final newLocation = result['location']?.trim() ?? '';
+    final newDesc = result['description']?.trim() ?? '';
+    if (newName.isEmpty || newLocation.isEmpty) return;
+
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      provider.updateAd(
+        id: pet.id,
+        name: newName,
+        location: newLocation,
+        description: newDesc,
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Oglas je ažuriran.')),
+      );
+    });
   }
 
   Future<void> _confirmDeleteMyAd(
@@ -348,114 +312,5 @@ class UserProfileView extends StatelessWidget {
         SnackBar(content: Text('Oglas "${pet.name}" je obrisan.')),
       );
     }
-  }
-}
-
-class _InfoBanner extends StatelessWidget {
-  const _InfoBanner(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return ProfileCard(
-      color: AppColors.surfaceGreenSoft,
-      padding: const EdgeInsets.all(14),
-      shadowOffset: 2,
-      child: SubtitleTextWidget(
-        text,
-        fontSize: 12.5,
-        color: AppColors.ink,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-  }
-}
-
-class _EditProfileDialog extends StatefulWidget {
-  const _EditProfileDialog({
-    required this.initialName,
-    required this.initialLocation,
-    required this.initialPhone,
-  });
-
-  final String initialName;
-  final String initialLocation;
-  final String initialPhone;
-
-  @override
-  State<_EditProfileDialog> createState() => _EditProfileDialogState();
-}
-
-class _EditProfileDialogState extends State<_EditProfileDialog> {
-  late final TextEditingController _nameCtrl;
-  late final TextEditingController _locationCtrl;
-  late final TextEditingController _phoneCtrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _nameCtrl = TextEditingController(text: widget.initialName);
-    _locationCtrl = TextEditingController(text: widget.initialLocation);
-    _phoneCtrl = TextEditingController(text: widget.initialPhone);
-  }
-
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    _locationCtrl.dispose();
-    _phoneCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Izmeni profil'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _nameCtrl,
-              decoration: const InputDecoration(labelText: 'Ime i prezime'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _locationCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Lokacija',
-                hintText: 'npr. Novi Sad',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Kontakt (telefon)',
-                hintText: 'npr. 06x xxx xxxx',
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Otkaži'),
-        ),
-        FilledButton(
-          onPressed: () {
-            FocusScope.of(context).unfocus();
-            Navigator.pop(context, {
-              'name': _nameCtrl.text,
-              'location': _locationCtrl.text,
-              'phone': _phoneCtrl.text,
-            });
-          },
-          child: const Text('Sačuvaj'),
-        ),
-      ],
-    );
   }
 }
